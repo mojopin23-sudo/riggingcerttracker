@@ -34,7 +34,7 @@ cp .env.example .env
 | `DATA_DIR` | Folder for `rigrunner.db` and `uploads/`. Defaults to `./data`. |
 | `PORT` | Documented for hosts that read it. The npm scripts pin the app to port **43123**. |
 
-In production the login refuses to open until `APP_PASSWORD` is set. Sessions last 30 days.
+In production the login refuses to open until `APP_PASSWORD` is set. The yard login stays signed in: the session cookie and its signed expiry are 10 years, and an active browser gets a fresh cookie at most once a day so the ~400 day browser cap never logs it out. The username is not case-sensitive.
 
 ## Import a spreadsheet
 

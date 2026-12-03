@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { readSession, SESSION_COOKIE } from "@/lib/session";
+import { readSession, renewedSessionToken, SESSION_COOKIE, sessionCookieOptions, sessionUserAllowed } from "@/lib/session";
 import { safeNextPath } from "@/lib/params";
 
 const PUBLIC_PREFIXES = ["/login", "/manifest.webmanifest"];
@@ -18,7 +18,7 @@ export function proxy(request: NextRequest) {
   }
   const session = readSession(request.cookies.get(SESSION_COOKIE)?.value);
   const expectedUser = process.env.APP_USER || "terminal";
-  if (!session || session.u !== expectedUser) {
+  if (!session || !sessionUserAllowed(session.u, expectedUser)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
@@ -26,7 +26,12 @@ export function proxy(request: NextRequest) {
     if (next !== "/") url.searchParams.set("next", next);
     return NextResponse.redirect(url);
   }
-  return NextResponse.next();
+  const response = NextResponse.next();
+  const renewed = renewedSessionToken(session);
+  if (renewed) {
+    response.cookies.set(SESSION_COOKIE, renewed, sessionCookieOptions());
+  }
+  return response;
 }
 
 export const config = {

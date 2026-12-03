@@ -1,6 +1,14 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { readSession, safeEqual, SESSION_COOKIE, signSession, usingDefaultSecret } from "@/lib/session";
+import {
+  readSession,
+  safeEqual,
+  sessionCookieOptions,
+  SESSION_COOKIE,
+  sessionUserAllowed,
+  signSession,
+  usingDefaultSecret,
+} from "@/lib/session";
 
 const DEV_PASSWORD = "terminal331";
 
@@ -21,7 +29,7 @@ export async function getSessionUser() {
   const jar = await cookies();
   const session = readSession(jar.get(SESSION_COOKIE)?.value);
   if (!session) return null;
-  if (session.u !== loginConfig().user) return null;
+  if (!sessionUserAllowed(session.u, loginConfig().user)) return null;
   return session.u;
 }
 
@@ -34,18 +42,12 @@ export async function requireUser() {
 export function credentialsMatch(username: string, password: string) {
   const config = loginConfig();
   if (!config.password) return false;
-  return safeEqual(username.trim(), config.user) && safeEqual(password, config.password);
+  return safeEqual(username.trim().toLowerCase(), config.user.toLowerCase()) && safeEqual(password, config.password);
 }
 
 export async function setSessionCookie(username: string) {
   const jar = await cookies();
-  jar.set(SESSION_COOKIE, signSession(username), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 30,
-  });
+  jar.set(SESSION_COOKIE, signSession(username), sessionCookieOptions());
 }
 
 export async function clearSessionCookie() {

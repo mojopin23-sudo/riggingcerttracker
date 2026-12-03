@@ -8,7 +8,7 @@
     "start": "node scripts/start-standalone.mjs",
     "lint": "eslint",
     "import": "tsx scripts/import-certs.ts",
-    "test": "tsx --test scripts/dates.test.ts scripts/import.test.ts"
+    "test": "tsx --test scripts/dates.test.ts scripts/import.test.ts scripts/session.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

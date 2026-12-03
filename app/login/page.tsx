@@ -42,7 +42,16 @@ export default async function LoginPage({
           <Label htmlFor="username" className="text-base">
             Name
           </Label>
-          <Input id="username" name="username" autoComplete="username" defaultValue={config.user} required />
+          <Input
+            id="username"
+            name="username"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            defaultValue={config.user}
+            required
+          />
         </div>
         <div className="space-y-2">
           <Label htmlFor="password" className="text-base">
