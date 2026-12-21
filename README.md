@@ -32,6 +32,7 @@ cp .env.example .env
 | `APP_PASSWORD` | Shared password. Required in production. In development, unset means `terminal331`. |
 | `AUTH_SECRET` | Signs the session cookie. Set a long random string in production. |
 | `DATA_DIR` | Folder for `rigrunner.db` and `uploads/`. Defaults to `./data`. |
+| `API_KEY` | Key for the read-only `/api/v1` API. Unset or empty disables it (`503`). |
 | `PORT` | Documented for hosts that read it. The npm scripts pin the app to port **43123**. |
 
 In production the login refuses to open until `APP_PASSWORD` is set. The yard login stays signed in: the session cookie and its signed expiry are 10 years, and an active browser gets a fresh cookie at most once a day so the ~400 day browser cap never logs it out. The username is not case-sensitive.
@@ -59,6 +60,16 @@ Open **Sheet log** in the app after an import.
 
 Dates use the America/Chicago calendar, which is Terminal 331's clock.
 
+## Read-only API
+
+`/api/v1` lets another app import units, certification dates, and the photos or PDFs attached to them. It is read-only and uses `API_KEY`, not the yard login. Until `API_KEY` is set, those routes return `503`. Send the key as `Authorization: Bearer <API_KEY>` or `X-API-Key: <API_KEY>`.
+
+```bash
+curl -s -H "Authorization: Bearer $API_KEY" http://127.0.0.1:43123/api/v1/export
+```
+
+Endpoints, filters, and response shapes are in [docs/API.md](docs/API.md).
+
 ## Deploy
 
 SQLite and the uploaded certificates have to live on a disk that survives restarts. A free web dyno with an ephemeral filesystem will wipe the yard on the next deploy.
@@ -80,7 +91,7 @@ Prices below are the hosts' published rates as of 3 November 2026, for one alway
 fly auth login
 fly apps create riggingcerttracker
 fly volumes create certs_data --size 1 --region dfw -a riggingcerttracker -y
-fly secrets set APP_PASSWORD="$(openssl rand -base64 24)" AUTH_SECRET="$(openssl rand -base64 48)" -a riggingcerttracker
+fly secrets set APP_PASSWORD="$(openssl rand -base64 24)" AUTH_SECRET="$(openssl rand -base64 48)" API_KEY="$(openssl rand -base64 32)" -a riggingcerttracker
 fly deploy
 ```
 
@@ -125,4 +136,4 @@ npm test
 npm run lint
 ```
 
-`npm test` checks the date cleaner and imports `seed/rigging_certs.xlsx` into a throwaway database.
+`npm test` checks the date cleaner, imports `seed/rigging_certs.xlsx` into a throwaway database, checks the yard session, and checks `/api/v1` auth and responses.
