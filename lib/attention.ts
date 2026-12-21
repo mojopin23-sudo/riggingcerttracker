@@ -43,7 +43,7 @@ export function buildAttention(units: Unit[], components: Component[], today = t
   const items: AttentionItem[] = [];
   for (const unit of units) {
     for (const field of FIELD_KEYS) {
-      const record = readField(unit, field);
+      const record = readUnitField(unit, field);
       if (record.status === "na") continue;
       items.push({
         key: `${unit.id}:${field}`,
@@ -58,7 +58,7 @@ export function buildAttention(units: Unit[], components: Component[], today = t
         raw: record.raw,
         note: record.note,
         status: record.status,
-        ...placement(record.status, record.exp, today),
+        ...placeCertDate(record.status, record.exp, today),
       });
     }
 
@@ -79,7 +79,7 @@ export function buildAttention(units: Unit[], components: Component[], today = t
         raw: line.expirationRaw,
         note: line.expirationNote,
         status: line.expirationStatus,
-        ...placement(line.expirationStatus, line.expiration, today),
+        ...placeCertDate(line.expirationStatus, line.expiration, today),
       });
     }
 
@@ -114,32 +114,36 @@ export function buildAttention(units: Unit[], components: Component[], today = t
   return items;
 }
 
-export function matchesWindow(item: AttentionItem, window: string) {
+export function matchesStatusWindow(bucket: AttentionBucket, status: DateStatus, window: string) {
   switch (window) {
     case "expired":
-      return item.bucket === "expired";
+      return bucket === "expired";
     case "d30":
-      return item.bucket === "d30";
+      return bucket === "d30";
     case "d60":
-      return item.bucket === "d30" || item.bucket === "d60";
+      return bucket === "d30" || bucket === "d60";
     case "d90":
-      return item.bucket === "d30" || item.bucket === "d60" || item.bucket === "d90";
+      return bucket === "d30" || bucket === "d60" || bucket === "d90";
     case "missing":
-      return item.bucket === "missing" || item.status === "unparsed";
+      return bucket === "missing" || status === "unparsed";
     case "review":
-      return item.status === "unparsed" || item.status === "suspicious" || item.bucket === "review";
+      return status === "unparsed" || status === "suspicious" || bucket === "review";
     case "urgent":
-      return item.bucket === "expired" || item.bucket === "d30" || item.status === "unparsed";
+      return bucket === "expired" || bucket === "d30" || status === "unparsed";
     case "current":
-      return item.bucket === "ok";
+      return bucket === "ok";
     case "all":
-      return item.bucket !== "na";
+      return bucket !== "na";
     default:
-      return item.bucket === "expired" || item.bucket === "d30" || item.status === "unparsed";
+      return bucket === "expired" || bucket === "d30" || status === "unparsed";
   }
 }
 
-function placement(status: DateStatus, iso: string | null, today: string) {
+export function matchesWindow(item: AttentionItem, window: string) {
+  return matchesStatusWindow(item.bucket, item.status, window);
+}
+
+export function placeCertDate(status: DateStatus, iso: string | null, today: string) {
   if (status === "na") return { bucket: "na" as const, days: null };
   if (status === "unparsed") return { bucket: "missing" as const, days: null };
   if (status === "missing") return { bucket: "missing" as const, days: null };
@@ -172,7 +176,7 @@ function bucketRank(bucket: AttentionBucket) {
   }
 }
 
-function readField(unit: Unit, field: CertField) {
+export function readUnitField(unit: Unit, field: CertField) {
   if (field === "registration") {
     return {
       exp: unit.registrationExp,

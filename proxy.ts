@@ -3,6 +3,12 @@ import { readSession, renewedSessionToken, SESSION_COOKIE, sessionCookieOptions,
 import { safeNextPath } from "@/lib/params";
 
 const PUBLIC_PREFIXES = ["/login", "/manifest.webmanifest"];
+
+/** API routes authenticate with API_KEY. They must not bounce to the yard login page. */
+function isReadOnlyApi(pathname: string) {
+  return pathname === "/api/v1" || pathname.startsWith("/api/v1/");
+}
+
 const PUBLIC_FILES = new Set([
   "/sw.js",
   "/favicon.ico",
@@ -13,7 +19,11 @@ const PUBLIC_FILES = new Set([
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (PUBLIC_FILES.has(pathname) || PUBLIC_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+  if (
+    isReadOnlyApi(pathname) ||
+    PUBLIC_FILES.has(pathname) ||
+    PUBLIC_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+  ) {
     return NextResponse.next();
   }
   const session = readSession(request.cookies.get(SESSION_COOKIE)?.value);
